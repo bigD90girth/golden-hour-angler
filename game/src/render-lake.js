@@ -45,7 +45,7 @@ export function drawSky(ctx, pal, time) {
   // Stars fade in with night.
   if (pal.night > 0.05) {
     ctx.fillStyle = `rgba(255,255,255,${0.85 * pal.night})`;
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 140; i++) {
       const x = (i * 173.3) % W, y = (i * 97.7) % 190;
       const tw = 0.5 + 0.5 * Math.sin(time * 2 + i * 1.7);
       ctx.globalAlpha = pal.night * (0.35 + 0.65 * tw);
@@ -189,7 +189,7 @@ export function drawWater(ctx, pal, state, time) {
     for (let i = 0; i < 7; i++) {
       const rx = 620 + i * 92 + Math.sin(time * 0.4 + i * 1.9) * 16;
       const ray = ctx.createLinearGradient(rx, SURFACE_Y, rx - 130, 640);
-      ray.addColorStop(0, `rgba(255,214,140,${0.13 * (1 - pal.night)})`);
+      ray.addColorStop(0, `rgba(255,214,140,${0.09 * (1 - pal.night)})`);
       ray.addColorStop(1, 'rgba(255,214,140,0)');
       ctx.fillStyle = ray;
       ctx.beginPath();
@@ -292,7 +292,8 @@ export function drawDockAndAngler(ctx, pal, time, rodBend, lanternLevel) {
   ctx.fillRect(235, DOCK_Y - 90, 10, 16);
 
   // Angler: hat, coat, boots — a warm silhouette against the sky.
-  const ax = 168, ay = DOCK_Y - 12;
+  // Leans back against the pull as the rod loads up.
+  const ax = 168 - rodBend * 13, ay = DOCK_Y - 12;
   ctx.fillStyle = '#2e2a3d';
   ctx.fillRect(ax - 9, ay - 44, 8, 44);            // legs
   ctx.fillRect(ax + 3, ay - 44, 8, 44);
@@ -323,17 +324,17 @@ export function drawDockAndAngler(ctx, pal, time, rodBend, lanternLevel) {
 
 // The rod is a quadratic curve; bend 0 = relaxed, 1 = doubled over.
 export function rodTip(ctx, bend) {
-  const tipX = 372 - bend * 66;
-  const tipY = 92 + bend * 74;
-  ctx.strokeStyle = '#3a2a1c';
-  ctx.lineWidth = 5;
+  const tipX = 372 - bend * 86;
+  const tipY = 92 + bend * 90;
+  ctx.strokeStyle = '#2c1e12';
+  ctx.lineWidth = 6.5;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(ROD_BASE.x - 16, ROD_BASE.y + 38);
   ctx.quadraticCurveTo(ROD_BASE.x + 96, ROD_BASE.y - 66 + bend * 40, tipX, tipY);
   ctx.stroke();
-  ctx.lineWidth = 2.4;
-  ctx.strokeStyle = '#5a4230';
+  ctx.lineWidth = 3.4;
+  ctx.strokeStyle = '#8a6a42';
   ctx.beginPath();
   ctx.moveTo(ROD_BASE.x + 60, ROD_BASE.y - 34 + bend * 22);
   ctx.quadraticCurveTo(ROD_BASE.x + 120, ROD_BASE.y - 66 + bend * 44, tipX, tipY);
@@ -349,13 +350,140 @@ export function rodTip(ctx, bend) {
 
 export function drawLine(ctx, tip, end, sag, tension) {
   const mx = (tip.x + end.x) / 2;
-  const my = Math.max(tip.y, end.y) + sag;
-  ctx.strokeStyle = tension > 0.8 ? 'rgba(255,120,110,0.95)' : 'rgba(240,248,255,0.9)';
+  const my = (tip.y + end.y) / 2 + sag;
+  // A loaded line glows and straightens; a slack one sags and fades.
+  if (tension > 0.55) {
+    ctx.save();
+    ctx.shadowColor = tension > 0.8 ? 'rgba(255,90,70,0.9)' : 'rgba(255,220,150,0.8)';
+    ctx.shadowBlur = 7;
+    ctx.strokeStyle = tension > 0.8 ? 'rgba(255,150,130,0.98)' : 'rgba(255,240,210,0.98)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(tip.x, tip.y);
+    ctx.quadraticCurveTo(mx, my, end.x, end.y);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  ctx.strokeStyle = 'rgba(240,248,255,0.9)';
   ctx.lineWidth = tension > 0.05 ? 2.2 : 1.6;
   ctx.beginPath();
   ctx.moveTo(tip.x, tip.y);
   ctx.quadraticCurveTo(mx, my, end.x, end.y);
   ctx.stroke();
+}
+
+// Deterministic pseudo-random in [0,1) from an index, for spray that
+// holds still between frames instead of boiling.
+function prand(i) {
+  const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+// The crown of water a breaching fish throws up: foam ring, upward
+// spikes, arcing droplets and mist, all lit from the sun side.
+export function drawSplashCrown(ctx, x, y, scale, time, intensity = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  // Foam patch churned white on the surface.
+  for (let i = 0; i < 5; i++) {
+    const r = (46 + i * 34) * scale;
+    ctx.strokeStyle = `rgba(235,250,255,${(0.75 - i * 0.13) * intensity})`;
+    ctx.lineWidth = 5 - i * 0.7;
+    ctx.beginPath();
+    ctx.ellipse(0, 4 + i * 3, r, r * 0.24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = `rgba(225,246,255,${0.5 * intensity})`;
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 92 * scale, 20 * scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Crown spikes leaning outward.
+  for (let i = 0; i < 17; i++) {
+    const f = i / 16 - 0.5;
+    const bx = f * 190 * scale;
+    const hgt = (92 - Math.abs(f) * 96 + prand(i) * 38) * scale * intensity;
+    const lean = f * 90 * scale;
+    const wdt = (13 - Math.abs(f) * 6) * scale;
+    const grad = ctx.createLinearGradient(bx, 0, bx + lean, -hgt);
+    grad.addColorStop(0, `rgba(210,240,255,${0.92 * intensity})`);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(bx - wdt, 4);
+    ctx.quadraticCurveTo(bx + lean * 0.4, -hgt * 0.62, bx + lean, -hgt);
+    ctx.quadraticCurveTo(bx + lean * 0.55 + wdt * 0.4, -hgt * 0.5, bx + wdt, 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Droplets on ballistic arcs, looping.
+  for (let i = 0; i < 140; i++) {
+    const phase = (time * (0.55 + prand(i + 40) * 0.5) + prand(i + 80)) % 1;
+    const ang = -Math.PI / 2 + (prand(i + 120) - 0.5) * 1.9;
+    const speed = (150 + prand(i + 160) * 230) * scale * intensity;
+    const dx = Math.cos(ang) * speed * phase;
+    const dy = Math.sin(ang) * speed * phase + 330 * scale * phase * phase;
+    if (dy > 14) continue;
+    const r = (1.6 + prand(i + 200) * 3.6) * scale;
+    ctx.fillStyle = prand(i + 240) > 0.72
+      ? `rgba(255,220,150,${0.95 * (1 - phase) * intensity})`
+      : `rgba(230,248,255,${0.95 * (1 - phase * 0.7) * intensity})`;
+    ctx.beginPath();
+    ctx.arc(dx, dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Mist hanging over the churn.
+  for (let i = 0; i < 7; i++) {
+    const mx = (prand(i + 300) - 0.5) * 240 * scale;
+    const my = -(26 + prand(i + 340) * 74) * scale;
+    const mr = (30 + prand(i + 380) * 42) * scale;
+    const mist = ctx.createRadialGradient(mx, my, 2, mx, my, mr);
+    mist.addColorStop(0, `rgba(240,250,255,${0.34 * intensity})`);
+    mist.addColorStop(1, 'rgba(240,250,255,0)');
+    ctx.fillStyle = mist;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Water streaming off a leaping fish's body and tail.
+export function drawBodySpray(ctx, x, y, size, dir, angle, time) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(dir, 1);
+  for (let i = 0; i < 46; i++) {
+    const phase = (time * (0.8 + prand(i + 500) * 0.7) + prand(i + 540)) % 1;
+    const along = (0.42 - prand(i + 580) * 1.05) * size;
+    const drop = phase * phase * size * 0.62;
+    const drift = -phase * size * 0.22;
+    ctx.fillStyle = `rgba(232,248,255,${0.9 * (1 - phase)})`;
+    ctx.beginPath();
+    ctx.arc(along + drift, size * 0.16 + drop, 1.5 + prand(i + 620) * 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Warm-over-teal grade and vignette, applied to the scene only.
+export function drawGrade(ctx, pal) {
+  const warm = ctx.createRadialGradient(pal.sunX, pal.sunY, 60, pal.sunX, pal.sunY, 900);
+  warm.addColorStop(0, `rgba(255,176,84,${0.20 * (1 - pal.night)})`);
+  warm.addColorStop(1, 'rgba(255,176,84,0)');
+  ctx.fillStyle = warm;
+  ctx.fillRect(0, 0, W, H);
+  const deep = ctx.createLinearGradient(0, H * 0.55, 0, H);
+  deep.addColorStop(0, 'rgba(6,26,52,0)');
+  deep.addColorStop(1, 'rgba(4,16,40,0.34)');
+  ctx.fillStyle = deep;
+  ctx.fillRect(0, 0, W, H);
+  const vig = ctx.createRadialGradient(W / 2, H * 0.44, H * 0.42, W / 2, H * 0.5, H * 0.95);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(2,6,18,0.42)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
 }
 
 export function drawForeground(ctx, pal, time) {

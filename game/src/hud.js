@@ -102,52 +102,75 @@ export function dialZoneAt(px, py) {
   return i >= 0 && i < ZONES.length ? i : -1;
 }
 
-export function drawTension(ctx, fight, time) {
-  const x = 340, y = 122, w = 600, h = 40;
-  panel(ctx, x - 14, y - 40, w + 28, h + 58, 0.78);
+export function drawTension(ctx, fight, time, valueCoins = 0) {
+  // Bottom-centre fight panel: species, weight, tension and what the
+  // catch is worth, all big enough to read from a thumbnail.
+  const x = 236, y = 626, w = 808, h = 106;
+  const danger = fight.tension > fight.snapAt - 0.12;
+  panel(ctx, x, y, w, h, 0.84);
+  if (danger) {
+    ctx.strokeStyle = Math.sin(time * 14) > 0 ? '#ff4747' : '#ffb347';
+    ctx.lineWidth = 3;
+    roundRect(ctx, x, y, w, h, 14);
+    ctx.stroke();
+  }
+  const pct = Math.round(fight.tension * 100);
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 23px system-ui, sans-serif';
-  const name = fight.species.legendary ? `⭐ ${fight.species.name} ⭐` : fight.species.name;
-  ctx.fillText(`Fighting: ${name}`, x, y - 12);
+  ctx.fillStyle = fight.species.legendary ? '#ffd94d' : '#ffffff';
+  const name = fight.species.legendary ? `⭐ ${fight.species.name.toUpperCase()} ⭐` : fight.species.name.toUpperCase();
+  let nameSize = 32;
+  ctx.font = `900 ${nameSize}px system-ui, sans-serif`;
+  while (ctx.measureText(name).width > 448 && nameSize > 18) {
+    nameSize -= 2;
+    ctx.font = `900 ${nameSize}px system-ui, sans-serif`;
+  }
+  ctx.fillText(name, x + 22, y + 40);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffd94d';
-  ctx.fillText(`${fight.kg.toFixed(1)} kg`, x + w, y - 12);
+  ctx.font = '900 46px system-ui, sans-serif';
+  ctx.fillText(`${fight.kg.toFixed(1)} kg`, x + w - 268, y + 44);
+  ctx.fillStyle = danger ? '#ff6b5e' : '#ffffff';
+  ctx.fillText(`${pct}%`, x + w - 22, y + 44);
+  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillStyle = '#a9c4de';
+  ctx.fillText('LINE TENSION', x + w - 22, y + 62);
+  if (valueCoins > 0) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffe9a8';
+    ctx.font = '800 19px system-ui, sans-serif';
+    const tag = fight.leaping
+      ? `💦 BREACHING — ease off! · stamina ${Math.round(fight.stamina * 100)}%`
+      : `+${valueCoins.toLocaleString()} 🪙 if you land it · stamina ${Math.round(fight.stamina * 100)}%`;
+    ctx.fillText(tag, x + 22, y + 64);
+  }
   // Tension bar with safe / strain / snap zones.
-  const grad = ctx.createLinearGradient(x, 0, x + w, 0);
+  const bx = x + 22, by = y + 74, bw = w - 44, bh = 20;
+  const grad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
   grad.addColorStop(0, '#57d977');
   grad.addColorStop(0.55, '#ffd94d');
   grad.addColorStop(0.82, '#ff8a3c');
   grad.addColorStop(1, '#ff4747');
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
-  roundRect(ctx, x, y, w, h, 10); ctx.fill();
+  roundRect(ctx, bx, by, bw, bh, 8); ctx.fill();
   ctx.save();
-  roundRect(ctx, x, y, w, h, 10); ctx.clip();
+  roundRect(ctx, bx, by, bw, bh, 8); ctx.clip();
   ctx.fillStyle = grad;
-  ctx.fillRect(x, y, w * Math.min(1, fight.tension), h);
+  ctx.fillRect(bx, by, bw * Math.min(1, fight.tension), bh);
   ctx.restore();
   ctx.strokeStyle = 'rgba(255,255,255,0.5)';
   ctx.lineWidth = 1.5;
-  roundRect(ctx, x, y, w, h, 10); ctx.stroke();
+  roundRect(ctx, bx, by, bw, bh, 8); ctx.stroke();
   // Snap marker.
-  const snapX = x + w * fight.snapAt;
+  const snapX = bx + bw * fight.snapAt;
   ctx.fillStyle = '#ff4747';
   ctx.beginPath();
-  ctx.moveTo(snapX, y - 4); ctx.lineTo(snapX - 7, y - 14); ctx.lineTo(snapX + 7, y - 14);
+  ctx.moveTo(snapX, by - 3); ctx.lineTo(snapX - 7, by - 13); ctx.lineTo(snapX + 7, by - 13);
   ctx.closePath(); ctx.fill();
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#0e1a2c';
-  ctx.font = '800 20px system-ui, sans-serif';
-  const pct = Math.round(fight.tension * 100);
-  const label = fight.tension > fight.snapAt - 0.12 ? `⚠️ LINE TENSION ${pct}% — RELEASE!` : `LINE TENSION ${pct}%`;
-  if (fight.tension > fight.snapAt - 0.12 && Math.sin(time * 14) > 0) ctx.fillStyle = '#ff4747';
-  ctx.fillStyle = fight.tension > 0.45 ? '#1c1408' : '#ffffff';
-  ctx.fillText(label, x + w / 2, y + 28);
-  // Fish stamina.
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  roundRect(ctx, x, y + h + 8, w, 10, 5); ctx.fill();
-  ctx.fillStyle = '#6fc3e7';
-  roundRect(ctx, x, y + h + 8, w * Math.max(0, fight.stamina), 10, 5); ctx.fill();
+  ctx.font = '900 16px system-ui, sans-serif';
+  ctx.fillStyle = '#1c1408';
+  ctx.fillText(danger ? '⚠️ RELEASE!' : 'HOLD TO REEL', bx + bw / 2, by + 15);
+  ctx.textAlign = 'left';
 }
 
 export function drawBottomBar(ctx, state, prompt) {

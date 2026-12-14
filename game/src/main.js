@@ -5,7 +5,7 @@ import { SPECIES, pickSpecies, rollWeight, starsFor, coinsFor } from './species.
 import { ZONES, SURFACE_Y, zoneCenterY } from './depth-zones.js';
 import { freshState, recordCatch, saveProgress, loadProgress, makeQuests, UPGRADES, upgradeCost } from './state.js';
 import { startCast, updateCast, startFight, updateFight } from './fight.js';
-import { palette, drawSky, drawMountains, drawWater, drawBandLabels, drawDockAndAngler, drawLine, drawForeground, drawParticles, W, H } from './render-lake.js';
+import { palette, drawSky, drawMountains, drawWater, drawBandLabels, drawDockAndAngler, drawLine, drawForeground, drawParticles, drawSplashCrown, drawBodySpray, drawGrade, W, H } from './render-lake.js';
 import { drawFish } from './render-fish.js';
 import { drawTopBar, drawDepthDial, drawTension, drawBottomBar, drawCastPower, drawMessage, drawBitePrompt, dialZoneAt, BUTTONS } from './hud.js';
 import { drawJournal, drawShop, drawCatchCard, drawHelp } from './screens.js';
@@ -62,14 +62,14 @@ for (let zone = 0; zone < 5; zone++) {
       y: zoneCenterY(zone) + (rand() - 0.5) * 44,
       dir: rand() < 0.5 ? -1 : 1,
       speed: 14 + rand() * 26,
-      size: 52 + rand() * 42,
+      size: 62 + rand() * 54,
       phase: rand() * 10,
     });
   }
 }
 ambient.push({
   species: SPECIES.find((s) => s.id === 'golden-koi'),
-  zone: 1, x: 700, y: zoneCenterY(1) + 18, dir: -1, speed: 17, size: 96, phase: 2,
+  zone: 1, x: 700, y: zoneCenterY(1) + 18, dir: -1, speed: 17, size: 124, phase: 2,
 });
 
 const particles = [];
@@ -96,6 +96,11 @@ if (demo && demo.fight) {
   fight = demo.fight;
   const koi = ambient[ambient.length - 1];
   koi.x = 470; koi.y = zoneCenterY(1) + 26; koi.dir = 1;
+  if (fight.leaping) {
+    spawn('splash', fight.splashX, SURFACE_Y, 40, 170);
+    spawn('ring', fight.splashX, SURFACE_Y + 4, 3, 10);
+    spawn('spark', fight.x, fight.y - 60, 16, 220);
+  }
 }
 
 function promptFor() {
@@ -107,7 +112,7 @@ function promptFor() {
     case 'sink': return `Sinking to the ${ZONES[state.zone].name}…`;
     case 'wait': return 'Waiting… click to reel in and recast';
     case 'bite': return 'BITE! Click / Space to hook it!';
-    case 'fight': return 'HOLD to reel · RELEASE when tension runs red';
+    case 'fight': return 'HOLD to reel · RELEASE when it breaches or tension runs red';
     case 'caught': return 'Click / Space to cast again';
     default: return '';
   }
@@ -384,6 +389,18 @@ function update(dt, time) {
     if (holding && rand() < dt * 9) sfx.reelTick();
     if (fight.tension > fight.snapAt - 0.1 && rand() < dt * 3) sfx.strain();
     if (rand() < dt * 5) spawn('bubble', fight.x, fight.y, 1, 30);
+    if (fight.justBreached) {
+      shake = Math.max(shake, 5);
+      sfx.splash();
+      spawn('splash', fight.splashX, SURFACE_Y, 34, 150);
+      spawn('ring', fight.splashX, SURFACE_Y + 4, 3, 10);
+      say(`💦 The ${fight.species.name} is out of the water — ease off!`, 1.8);
+    }
+    if (fight.justSplashed) {
+      sfx.splash();
+      spawn('splash', fight.x, SURFACE_Y, 26, 130);
+      spawn('ring', fight.x, SURFACE_Y + 4, 3, 10);
+    }
     if (result === 'landed') landFish();
     else if (result === 'snapped') snapLine();
   }
@@ -402,6 +419,28 @@ function drawLure(x, y, time) {
   ctx.stroke();
 }
 
+// What the fish on the line is worth, popping beside it. It swells
+// while the fish breaches — that is the moment it can all get away.
+function drawValuePopup(fight, size, time) {
+  const value = coinsFor(fight.species, fight.kg);
+  const pop = fight.leaping ? 1.22 + Math.sin(time * 10) * 0.05 : 1;
+  const px = Math.max(180, Math.min(1010, fight.x - size * 0.98));
+  const py = Math.max(122, Math.min(596, fight.y + size * 0.4));
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(-0.09);
+  ctx.scale(pop, pop);
+  ctx.font = '900 42px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  const label = `+${value.toLocaleString()} coins`;
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = 'rgba(24,14,2,0.92)';
+  ctx.strokeText(label, 0, 0);
+  ctx.fillStyle = '#ffd94d';
+  ctx.fillText(label, 0, 0);
+  ctx.restore();
+}
+
 function render(time) {
   const pal = palette(state.sunT);
   ctx.save();
@@ -410,17 +449,20 @@ function render(time) {
   drawMountains(ctx, pal);
   drawWater(ctx, pal, state, time);
 
-  // Ambient silhouettes, golden koi in colour.
+  // Ambient silhouettes, golden koi in colour. The legendary on the
+  // line is not also cruising the band, so it sits this out.
   for (const fish of ambient) {
+    if (fight && fish.species.legendary && fish.species.id === fight.species.id) continue;
     const isKoi = fish.species.legendary;
     drawFish(ctx, fish.species, fish.x, fish.y, fish.size, fish.dir, time + fish.phase, {
       silhouette: !isKoi,
       alpha: isKoi ? 0.98 : 0.62,
       wagSpeed: 4.5,
+      rim: isKoi,
     });
   }
 
-  const bend = fight ? 0.35 + fight.tension * 0.6 : state.phase === 'charge' ? 0.3 + power * 0.3 : 0.12;
+  const bend = fight ? Math.min(1.05, 0.28 + fight.tension * 0.78) : state.phase === 'charge' ? 0.3 + power * 0.3 : 0.12;
   const tip = drawDockAndAngler(ctx, pal, time, bend, state.upgrades.boat);
 
   if (cast && (state.phase === 'cast' || state.phase === 'sink' || state.phase === 'wait' || state.phase === 'bite')) {
@@ -435,24 +477,38 @@ function render(time) {
   }
 
   if (fight) {
-    const size = 92 + Math.min(120, fight.kg * 7);
+    // Hooked fish are drawn big: weight is the trophy, so it shows.
+    const size = 104 + Math.min(224, fight.kg * 34);
+    if (fight.leaping) {
+      drawSplashCrown(ctx, fight.splashX, SURFACE_Y + 6, 0.62 + Math.min(0.72, fight.kg * 0.1), time, 1);
+    }
     drawFish(ctx, fight.species, fight.x, fight.y, size, fight.dir, time, {
       hooked: true,
-      wagSpeed: fight.running > 0 ? 13 : 8,
+      wagSpeed: fight.leaping ? 15 : fight.running > 0 ? 13 : 8,
+      angle: fight.angle || 0,
+      rim: true,
     });
-    drawLine(ctx, tip, { x: fight.x + fight.dir * size * 0.42, y: fight.y - 4 }, 14, fight.tension);
+    if (fight.leaping) drawBodySpray(ctx, fight.x, fight.y, size, fight.dir, fight.angle || 0, time);
+    const mouth = {
+      x: fight.x + Math.cos(fight.angle || 0) * fight.dir * size * 0.48,
+      y: fight.y + Math.sin(fight.angle || 0) * fight.dir * size * 0.48 - 4,
+    };
+    const sag = fight.leaping ? 2 : fight.tension > 0.6 ? 5 : 16;
+    drawLine(ctx, tip, mouth, sag, fight.tension);
     if (rand() < 0.3) spawn('bubble', fight.x, fight.y - 12, 1, 26);
+    drawValuePopup(fight, size, time);
   }
 
   drawParticles(ctx, particles);
   drawForeground(ctx, pal, time);
+  drawGrade(ctx, pal);
   if (!state.overlay) drawBandLabels(ctx);
   ctx.restore();
 
   if (!state.overlay) {
     drawTopBar(ctx, state);
     drawDepthDial(ctx, state, time);
-    if (fight) drawTension(ctx, fight, time);
+    if (fight) drawTension(ctx, fight, time, coinsFor(fight.species, fight.kg));
     if (state.phase === 'charge') drawCastPower(ctx, power);
     if (state.phase === 'bite') drawBitePrompt(ctx, time);
     drawMessage(ctx, state);

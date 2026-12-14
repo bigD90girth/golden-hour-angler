@@ -27,10 +27,14 @@ minnows if you can actually land it.
 When something bites you get about a second to click and hook it. Then
 it's hold-to-reel against a tension meter: reeling pulls the fish in
 and tires it out, but tension climbs, and when the fish runs or dives
-it climbs fast. Let go to bleed tension off, knowing the fish takes
+it climbs fast. Strong fish also breach — they throw themselves clean
+out of the water and hang on the line for a second, spray everywhere.
+Reeling through a breach is how lines snap, so ease off and let it
+crash back in. Let go to bleed tension off, knowing the fish takes
 line back while you do. Keep the needle past the red snap marker for
 more than a moment and the line breaks. Land it and you get the
-species, the weight, a star rating, and coins.
+species, the weight, a star rating, and coins. While it fights, the
+panel at the bottom shows what the catch is worth if you land it.
 
 ## The day
 

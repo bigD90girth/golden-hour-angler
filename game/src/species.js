@@ -7,7 +7,7 @@ export const SPECIES = [
   { id: 'pebble-perch', name: 'Pebble Perch', zone: 0, rarity: 1, minKg: 0.2, maxKg: 0.9, coinsPerKg: 16, body: '#8fb573', fin: '#5d7f45', pattern: 'stripes', fight: 0.6 },
   { id: 'ribbon-minnow', name: 'Ribbon Minnow', zone: 0, rarity: 1, minKg: 0.05, maxKg: 0.3, coinsPerKg: 22, body: '#7fd4c1', fin: '#3f9c86', pattern: 'plain', fight: 0.4 },
   { id: 'amber-dace', name: 'Amber Dace', zone: 0, rarity: 2, minKg: 0.3, maxKg: 1.2, coinsPerKg: 24, body: '#e08a3c', fin: '#b35f1e', pattern: 'spots', fight: 0.7 },
-  { id: 'golden-koi', name: 'Golden Koi', zone: 0, rarity: 5, minKg: 2.0, maxKg: 6.5, coinsPerKg: 220, body: '#ffd94d', fin: '#ff9d2e', pattern: 'glow', fight: 1.6, legendary: true },
+  { id: 'golden-koi', name: 'Golden Koi', zone: 0, rarity: 5, minKg: 2.0, maxKg: 6.5, coinsPerKg: 220, body: '#f7c948', fin: '#e07f16', pattern: 'glow', fight: 1.6, legendary: true },
   // Reedbed — weeds and ambush
   { id: 'reed-pikelet', name: 'Reed Pikelet', zone: 1, rarity: 1, minKg: 0.4, maxKg: 1.8, coinsPerKg: 20, body: '#6a9a4f', fin: '#44652f', pattern: 'stripes', fight: 0.9 },
   { id: 'moss-carp', name: 'Moss Carp', zone: 1, rarity: 1, minKg: 0.8, maxKg: 3.4, coinsPerKg: 15, body: '#7a8b5a', fin: '#55663c', pattern: 'spots', fight: 0.8 },
