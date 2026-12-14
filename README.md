@@ -46,6 +46,17 @@ the journal fills in with silhouettes turning into fish. Progress is
 kept between visits. Three of the 24 species are legendary, and all
 three glow.
 
+## How it looks
+
+Everything is painted on canvas at runtime — no image files. Each fish is
+drawn from its species colours with a dark back fading to a pale belly,
+overlapping scale rows, rayed translucent fins and a gill plate, so a
+Golden Koi reads as a koi and not a lemon with a tail. The five depth bands
+each carry their own colour, cyan in the shallows down to violet in the
+abyss, and the dial on the right wears the same colours. Mountains are
+faceted, the dock planks have grain and nails, and the shallows have a
+caustic shimmer when the sun is up.
+
 ## Controls
 
 - W/S, arrow keys, mouse wheel, or click the dial: choose depth band

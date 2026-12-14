@@ -430,13 +430,15 @@ function drawValuePopup(fight, size, time) {
   ctx.translate(px, py);
   ctx.rotate(-0.09);
   ctx.scale(pop, pop);
-  ctx.font = '900 42px system-ui, sans-serif';
+  ctx.font = '900 44px system-ui, sans-serif';
   ctx.textAlign = 'center';
   const label = `+${value.toLocaleString()} coins`;
-  ctx.lineWidth = 9;
+  ctx.lineWidth = 10;
   ctx.strokeStyle = 'rgba(24,14,2,0.92)';
   ctx.strokeText(label, 0, 0);
-  ctx.fillStyle = '#ffd94d';
+  ctx.fillStyle = '#0e6e8c';
+  ctx.fillText(label, 3, 3);
+  ctx.fillStyle = '#ffd21f';
   ctx.fillText(label, 0, 0);
   ctx.restore();
 }
